@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEXUS ARENA — Live Gaming Zone & 100-Game Library</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase Compat SDKs (Ready for live Realtime DB) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sub: ['Rajdhani', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            arena: {
+              bg: '#08080D',
+              card: '#11111A',
+              surface: '#181825',
+              cyan: '#00F0FF',
+              magenta: '#FF0055',
+              green: '#39FF14',
+              amber: '#FFB800',
+              purple: '#A855F7'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #08080D;
+      color: #F3F4F6;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 240, 255, 0.07) 0%, transparent 38%),
+        radial-gradient(circle at 85% 25%, rgba(255, 0, 85, 0.06) 0%, transparent 38%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .glass {
+      background: rgba(17, 17, 26, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: linear-gradient(160deg, rgba(24, 24, 37, 0.94), rgba(13, 13, 21, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(0, 240, 255, 0.45);
+      box-shadow: 0 8px 28px -8px rgba(0, 240, 255, 0.22);
+    }
+
+    .neon-cyan-glow {
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.28);
+    }
+
+    .pulse-dot {
+      box-shadow: 0 0 0 0 rgba(57, 255, 20, 0.7);
+      animation: pulse-green 1.8s infinite;
+    }
+
+    @keyframes pulse-green {
+      0% { box-shadow: 0 0 0 0 rgba(57, 255, 20, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(57, 255, 20, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(57, 255, 20, 0); }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased pb-24">
+
+  <!-- STICKY TOP HEADER WITH LOCATION & WHATSAPP -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-arena-cyan to-arena-magenta p-[1.5px]">
+          <div class="w-full h-full bg-arena-bg rounded-[7px] flex items-center justify-center font-display font-black text-arena-cyan text-sm">
+            NX
+          </div>
+        </div>
+        <div>
+          <h1 id="headerShopName" class="font-display font-extrabold text-base sm:text-lg tracking-wider text-white leading-none">
+            NEXUS <span class="text-arena-cyan">ARENA</span>
+          </h1>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span class="w-2 h-2 rounded-full bg-arena-green pulse-dot"></span>
+            <span id="headerHoursBadge" class="text-[11px] font-medium text-emerald-400 tracking-wide">OPEN DAILY • 100 GAMES</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a id="headerMapLink" href="https://maps.google.com" target="_blank" rel="noopener"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-sub font-bold uppercase tracking-wider bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5 text-arena-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span class="hidden sm:inline">Directions</span>
+        </a>
+        <a id="headerWhatsappLink" href="#" target="_blank" rel="noopener"
+          class="px-3 py-1.5 rounded-lg text-xs font-sub font-bold uppercase tracking-wider bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 transition flex items-center gap-1.5">
+          <span>WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-5 space-y-8">
+
+    <!-- STEP 1: LIVE PC & CONSOLE AVAILABILITY -->
+    <section aria-label="Live Hardware & Station Availability">
+      <div class="flex flex-wrap items-end justify-between gap-2 mb-3.5">
+        <div>
+          <span class="text-[11px] font-sub font-bold uppercase tracking-[0.2em] text-arena-cyan">Step 1 • Real-Time Live Floor Status</span>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-white mt-0.5">
+            Available PCs &amp; PlayStations
+          </h2>
+        </div>
+        <div class="glass px-3 py-1.5 rounded-full flex items-center gap-2 text-xs">
+          <span class="w-2 h-2 rounded-full bg-arena-green"></span>
+          <span class="text-gray-300">Free Right Now:</span>
+          <strong id="totalFreeCounter" class="font-display text-arena-green text-sm">-- / 29</strong>
+        </div>
+      </div>
+
+      <!-- Hardware Platform Summary Cards -->
+      <div id="hardwareSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+      <!-- Interactive Live Station Drawer / Strip -->
+      <div class="mt-3 glass rounded-2xl p-3.5 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="selectedPlatformTitle" class="font-sub font-bold uppercase tracking-wider text-sm text-white">All Stations Live Map (29 Units)</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30 font-semibold">Tap a green unit to lock</span>
+          </div>
+          <button id="resetFilterBtn" onclick="filterStations('ALL')" class="hidden text-xs text-arena-cyan hover:underline font-medium">
+            Show All 29 Units
+          </button>
+        </div>
+
+        <div id="liveStationsStrip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+    </section>
+
+    <!-- SEARCH & MODE FILTER BAR -->
+    <section class="glass rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input id="gameSearchInput" type="text" oninput="renderCategories()" placeholder="Search all 100 games (e.g., Valorant, GTA V, God of War, Tekken, PS2, PSP)..."
+          class="w-full bg-arena-bg/90 border border-white/10 focus:border-arena-cyan rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition" />
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="setModeFilter('ALL')" data-mode="ALL" class="mode-pill active px-3 py-2 rounded-xl text-xs font-sub font-bold uppercase tracking-wider bg-arena-cyan text-arena-bg whitespace-nowrap transition">
+          All 100 Games
+        </button>
+        <button onclick="setModeFilter('Multiplayer')" data-mode="Multiplayer" class="mode-pill px-3 py-2 rounded-xl text-xs font-sub font-bold uppercase tracking-wider bg-white/5 text-gray-300 hover:bg-white/10 whitespace-nowrap transition">
+          Multiplayer
+        </button>
+        <button onclick="setModeFilter('Story')" data-mode="Story" class="mode-pill px-3 py-2 rounded-xl text-xs font-sub font-bold uppercase tracking-wider bg-white/5 text-gray-300 hover:bg-white/10 whitespace-nowrap transition">
+          Story Mode
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 2: VERTICALLY STACKED CATEGORIES WITH HORIZONTAL SCROLLING GAME CARDS -->
+    <section aria-label="Game Categories" class="space-y-8">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-sub font-bold uppercase tracking-[0.2em] text-arena-magenta">Step 2 • Swipe Left in Any Category • Scroll Down for More Genres</span>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-white mt-0.5">
+            100-Game Library by Category
+          </h2>
+        </div>
+        <span class="hidden sm:inline-block text-xs text-gray-400">
+          Swipe cards horizontally &larr; &rarr;
+        </span>
+      </div>
+
+      <div id="categoriesContainer" class="space-y-9"></div>
+    </section>
+
+    <!-- LOCATION, HOURS & CONTACT FOOTER -->
+    <footer class="glass rounded-3xl p-5 sm:p-6 border border-white/10 mt-10">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        <div class="space-y-1.5">
+          <div class="font-display font-extrabold text-lg text-white">NEXUS <span class="text-arena-cyan">ARENA</span></div>
+          <p id="footerTagline" class="text-xs text-gray-400">240Hz Esports PC, PS5 Pro &amp; Retro Console Lounge</p>
+          <div class="flex items-center gap-2 pt-1">
+            <span class="w-2 h-2 rounded-full bg-arena-green"></span>
+            <span id="footerHours" class="text-xs font-semibold text-emerald-400">Open Daily: 10:00 AM – 11:30 PM</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-sub font-bold uppercase tracking-widest text-arena-cyan">Arena Address</div>
+          <p id="footerAddress" class="text-sm text-gray-200 leading-relaxed">
+            2nd Floor, Plaza Complex, Main Market Road, Hazratganj, Lucknow
+          </p>
+          <a id="footerMapsBtn" href="https://maps.google.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-xs font-bold text-arena-cyan hover:underline pt-0.5">
+            Open Google Maps Pin &rarr;
+          </a>
+        </div>
+
+        <div class="flex flex-col sm:flex-row md:flex-col gap-2.5">
+          <a id="footerWhatsappBtn" href="#" target="_blank" rel="noopener"
+            class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 text-arena-bg font-display font-extrabold text-xs uppercase tracking-wider text-center hover:opacity-95 transition">
+            Chat on WhatsApp
+          </a>
+          <a id="footerCallBtn" href="tel:+919876543210"
+            class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-sub font-bold text-xs uppercase tracking-wider text-center border border-white/15 transition">
+            Call Counter: +91 98765 43210
+          </a>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- BOOKING BOTTOM SHEET / MODAL -->
+  <div id="bookingModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="glass-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border-t sm:border border-arena-cyan/40 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span id="modalSubtitle" class="text-[11px] font-sub font-bold uppercase tracking-widest text-arena-cyan">Instant Slot Reservation</span>
+          <h3 id="modalTitle" class="font-display font-bold text-xl text-white mt-0.5">Book Station</h3>
+        </div>
+        <button onclick="closeBookingModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300">&times;</button>
+      </div>
+
+      <div id="bookingFormState" class="space-y-4">
+        <div>
+          <label class="block text-xs font-sub uppercase tracking-wider text-gray-400 mb-1.5">Choose Free PC / Console</label>
+          <select id="modalStationSelect" onchange="recalculateTotal()" class="w-full bg-arena-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-arena-cyan"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-sub uppercase tracking-wider text-gray-400 mb-1.5">Duration (Hours)</label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="selectHours(1)" data-hr="1" class="hr-btn py-2 rounded-xl text-xs font-bold bg-arena-cyan text-arena-bg">1 Hr</button>
+            <button type="button" onclick="selectHours(2)" data-hr="2" class="hr-btn py-2 rounded-xl text-xs font-bold bg-white/5 text-gray-300 border border-white/10">2 Hrs</button>
+            <button type="button" onclick="selectHours(3)" data-hr="3" class="hr-btn py-2 rounded-xl text-xs font-bold bg-white/5 text-gray-300 border border-white/10">3 Hrs</button>
+            <button type="button" onclick="selectHours(5)" data-hr="5" class="hr-btn py-2 rounded-xl text-xs font-bold bg-white/5 text-gray-300 border border-white/10">5 Hrs</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-sub uppercase tracking-wider text-gray-400 mb-1.5">Your Name / Gamer Tag</label>
+          <input id="playerNameInput" type="text" placeholder="e.g., GhostRider_99" class="w-full bg-arena-bg border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-arena-cyan" />
+        </div>
+
+        <div class="bg-arena-bg/90 rounded-2xl p-3.5 border border-white/10 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-gray-400">Rate: <span id="modalRateDisplay" class="text-white font-semibold">₹120/hr</span></div>
+            <div class="text-[11px] text-emerald-400 mt-0.5">PIN valid for 15 mins • Pay at counter</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] uppercase text-gray-400">Total</div>
+            <div id="modalTotalDisplay" class="font-display font-extrabold text-xl text-arena-cyan">₹120</div>
+          </div>
+        </div>
+
+        <button onclick="confirmBooking()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-arena-cyan to-cyan-400 text-arena-bg font-display font-extrabold text-sm tracking-wider uppercase neon-cyan-glow hover:opacity-95 transition">
+          Lock Spot &amp; Get 4-Digit PIN
+        </button>
+      </div>
+
+      <div id="bookingSuccessState" class="hidden text-center space-y-4 py-2">
+        <div class="w-14 h-14 rounded-2xl bg-arena-green/15 border border-arena-green/40 text-arena-green flex items-center justify-center mx-auto text-2xl font-bold">
+          &#10003;
+        </div>
+        <div>
+          <h4 class="font-display font-bold text-lg text-white">Spot Reserved for 15 Mins!</h4>
+          <p id="passSummaryText" class="text-xs text-gray-400 mt-1">PC-04 • 2 Hours</p>
+        </div>
+
+        <div class="bg-arena-bg border border-dashed border-arena-cyan/50 rounded-2xl p-4">
+          <div class="text-[11px] uppercase tracking-widest text-gray-400">Your Station Unlock PIN</div>
+          <div id="generatedPinDisplay" class="font-display font-black text-3xl tracking-[0.25em] text-arena-cyan my-1">4829</div>
+          <div class="text-[11px] text-amber-300">Auto-releases in 15 mins if not checked in at counter</div>
+        </div>
+
+        <button onclick="closeBookingModal()" class="w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-sub font-bold uppercase tracking-wider text-sm">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM STICKY BAR -->
+  <div class="fixed bottom-0 inset-x-0 z-30 glass border-t border-white/10 px-4 py-2.5 sm:hidden flex items-center justify-between">
+    <div>
+      <div class="text-[10px] uppercase tracking-wider text-gray-400">Live Spots Free</div>
+      <div id="mobileBottomFree" class="font-display font-bold text-sm text-arena-green">-- Units Ready</div>
+    </div>
+    <button onclick="openBookingModal()" class="px-5 py-2.5 rounded-xl bg-arena-cyan text-arena-bg font-display font-extrabold text-xs uppercase tracking-wider neon-cyan-glow">
+      Quick Book
+    </button>
+  </div>
+
+  <script>
+    const store = new NexusStore();
+
+    const platforms = [
+      { id: 'PC', name: 'Gaming PCs', spec: 'RTX 4070 • 240Hz', rate: 120, accent: 'text-arena-cyan' },
+      { id: 'PS5', name: 'PS5 Pro', spec: '4K 120Hz • DualSense', rate: 150, accent: 'text-blue-400' },
+      { id: 'PS4', name: 'PS4 Slim', spec: 'Full HD • Co-Op Ready', rate: 100, accent: 'text-indigo-400' },
+      { id: 'PS3/PS2', name: 'PS3 & PS2', spec: 'Retro Classics Lounge', rate: 80, accent: 'text-arena-purple' },
+      { id: 'PSP', name: 'PSP Handheld', spec: 'Portable Classics', rate: 60, accent: 'text-arena-amber' },
+      { id: 'ARCADE', name: 'Arcade Rig', spec: '2P Fight Sticks', rate: 70, accent: 'text-arena-magenta' }
+    ];
+
+    const categoryMeta = [
+      { name: "Shooter & Tactical FPS", subtitle: "240Hz Competitive & Co-Op Shooters" },
+      { name: "Role-Playing (RPG) & Open World", subtitle: "Massive Worlds, Save Profiles Supported" },
+      { name: "Story & Action-Adventure", subtitle: "Cinematic Blockbusters & Cloud Saves" },
+      { name: "Multiplayer, Sports & Fighting", subtitle: "Couch Co-Op, 1v1 Tournaments & Squads" },
+      { name: "Retro Classics (PS2 • PS3 • PSP • Arcade)", subtitle: "Nostalgia Vault — Ready to Play Instantly" }
+    ];
+
+    let activePlatformFilter = 'ALL';
+    let activeModeFilter = 'ALL';
+    let selectedHours = 1;
+    let selectedGameContext = null;
+
+    // Populate Shop Info from firebase-config.js
+    function initShopDetails() {
+      const info = NEXUS_CONFIG.shopInfo;
+      document.getElementById('headerHoursBadge').textContent = `${info.hours.toUpperCase()} • 100 GAMES`;
+      document.getElementById('headerMapLink').href = info.mapsUrl;
+      const waLink = `https://wa.me/${info.whatsappNumber}?text=${encodeURIComponent("Hi Nexus Arena! I want to check station availability.")}`;
+      document.getElementById('headerWhatsappLink').href = waLink;
+      document.getElementById('footerTagline').textContent = info.tagline;
+      document.getElementById('footerHours').textContent = info.hours;
+      document.getElementById('footerAddress').textContent = info.address;
+      document.getElementById('footerMapsBtn').href = info.mapsUrl;
+      document.getElementById('footerWhatsappBtn').href = waLink;
+      document.getElementById('footerCallBtn').href = `tel:${info.phone.replace(/\s+/g, '')}`;
+      document.getElementById('footerCallBtn').textContent = `Call Counter: ${info.phone}`;
+    }
+
+    function renderAll() {
+      renderHardwareOverview();
+      renderCategories();
+    }
+
+    function renderHardwareOverview() {
+      const stationsArr = Object.values(store.state.stations);
+      const grid = document.getElementById('hardwareSummaryGrid');
+      const totalFree = stationsArr.filter(s => s.status === 'free').length;
+
+      document.getElementById('totalFreeCounter').textContent = `${totalFree} / ${stationsArr.length}`;
+      document.getElementById('mobileBottomFree').textContent = `${totalFree} Units Ready`;
+
+      grid.innerHTML = platforms.map(p => {
+        const unitList = stationsArr.filter(s => s.platform === p.id);
+        const freeCount = unitList.filter(s => s.status === 'free').length;
+        const isSelected = activePlatformFilter === p.id;
+
+        return `
+          <button onclick="filterStations('${p.id}')"
+            class="glass-card text-left rounded-2xl p-3.5 relative overflow-hidden transition ${isSelected ? 'ring-2 ring-arena-cyan bg-arena-surface' : ''}">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-sub font-bold text-xs uppercase tracking-wider ${p.accent}">${p.name}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${freeCount > 0 ? 'bg-arena-green/15 text-arena-green' : 'bg-red-500/15 text-red-400'}">
+                ${freeCount}/${unitList.length} Free
+              </span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-display font-extrabold text-2xl text-white">${freeCount}</span>
+              <span class="text-xs text-gray-400">available</span>
+            </div>
+            <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
+              <span class="text-gray-400 truncate">${p.spec}</span>
+              <span class="font-bold text-white ml-1">₹${p.rate}/hr</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      renderLiveStationsStrip();
+    }
+
+    function renderLiveStationsStrip() {
+      const stationsArr = Object.values(store.state.stations);
+      const strip = document.getElementById('liveStationsStrip');
+      const filtered = activePlatformFilter === 'ALL'
+        ? stationsArr
+        : stationsArr.filter(s => s.platform === activePlatformFilter);
+
+      document.getElementById('selectedPlatformTitle').textContent =
+        activePlatformFilter === 'ALL' ? `All Stations Live Map (${stationsArr.length} Units)` : `${activePlatformFilter} Stations`;
+      document.getElementById('resetFilterBtn').classList.toggle('hidden', activePlatformFilter === 'ALL');
+
+      strip.innerHTML = filtered.map(st => {
+        const isFree = st.status === 'free';
+        const isReserved = st.status === 'reserved';
+        const minsLeft = st.endTime ? Math.max(1, Math.ceil((st.endTime - Date.now()) / 60000)) : 0;
+
+        let cardStyle = 'bg-white/[0.03] border-white/10 opacity-60 cursor-not-allowed';
+        let statusText = minsLeft > 0 ? `${minsLeft}m left` : 'In Use';
+        let statusColor = 'text-rose-400';
+        let dotColor = 'bg-rose-500';
+
+        if (isFree) {
+          cardStyle = 'bg-emerald-950/30 border-arena-green/40 hover:border-arena-green cursor-pointer';
+          statusText = `₹${st.rate}/hr`;
+          statusColor = 'text-arena-green';
+          dotColor = 'bg-arena-green';
+        } else if (isReserved) {
+          cardStyle = 'bg-amber-950/30 border-amber-400/40 opacity-75 cursor-not-allowed';
+          statusText = 'PIN Held';
+          statusColor = 'text-amber-300';
+          dotColor = 'bg-amber-400';
+        }
+
+        return `
+          <button ${isFree ? `onclick="openBookingModal('${st.id}')"` : 'disabled'}
+            class="shrink-0 w-24 rounded-xl p-2.5 border text-left transition ${cardStyle}">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-xs text-white">${st.id}</span>
+              <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+            </div>
+            <div class="text-[10px] text-gray-400 mt-0.5">${st.platform}</div>
+            <div class="mt-1.5 text-[11px] font-bold ${statusColor}">
+              ${statusText}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function filterStations(platformId) {
+      activePlatformFilter = (activePlatformFilter === platformId && platformId !== 'ALL') ? 'ALL' : platformId;
+      renderHardwareOverview();
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categoriesContainer');
+      const searchQuery = document.getElementById('gameSearchInput').value.trim().toLowerCase();
+      const allGames = store.state.games || [];
+
+      let html = '';
+      categoryMeta.forEach((cat, idx) => {
+        const catId = `cat-${idx}`;
+        const matchingGames = allGames.filter(g => {
+          const inCat = g.category === cat.name;
+          const matchesSearch = !searchQuery ||
+            g.title.toLowerCase().includes(searchQuery) ||
+            g.platform.toLowerCase().includes(searchQuery) ||
+            g.category.toLowerCase().includes(searchQuery);
+          const matchesMode = activeModeFilter === 'ALL' || g.mode === activeModeFilter;
+          return inCat && matchesSearch && matchesMode;
+        });
+
+        if (matchingGames.length === 0) return;
+
+        html += `
+          <div class="space-y-3">
+            <div class="flex items-end justify-between gap-2 px-0.5">
+              <div>
+                <h3 class="font-display font-bold text-base sm:text-lg text-white flex items-center gap-2">
+                  <span class="w-1.5 h-5 rounded-full bg-arena-cyan inline-block"></span>
+                  <span>${cat.name}</span>
+                  <span class="text-xs font-sans font-normal text-gray-400">(${matchingGames.length})</span>
+                </h3>
+                <p class="text-xs text-gray-400 mt-0.5">${cat.subtitle}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="scrollRow('${catId}', -280)" class="hidden sm:flex w-8 h-8 rounded-lg glass items-center justify-center text-gray-300 hover:text-arena-cyan" aria-label="Scroll Left">&larr;</button>
+                <button onclick="scrollRow('${catId}', 280)" class="hidden sm:flex w-8 h-8 rounded-lg glass items-center justify-center text-gray-300 hover:text-arena-cyan" aria-label="Scroll Right">&rarr;</button>
+              </div>
+            </div>
+
+            <div id="row-${catId}" class="flex gap-3.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2">
+              ${matchingGames.map(game => `
+                <div class="glass-card snap-start shrink-0 w-[225px] sm:w-[250px] rounded-2xl overflow-hidden flex flex-col justify-between group">
+                  <!-- Real Game Poster Artwork + Dark Gradient Overlay -->
+                  <div class="h-36 relative bg-slate-900 overflow-hidden">
+                    <img src="${game.cover}" alt="${game.title}" loading="lazy"
+                      onerror="this.style.display='none'"
+                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300 opacity-85" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#11111A] via-[#11111A]/50 to-black/30"></div>
+
+                    <div class="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1">
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-sub font-bold uppercase tracking-wider bg-black/70 text-white border border-white/15 backdrop-blur-sm">
+                        ${game.platform}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold backdrop-blur-sm ${game.mode === 'Multiplayer' ? 'bg-arena-cyan/25 text-arena-cyan border border-arena-cyan/40' : 'bg-amber-400/25 text-amber-200 border border-amber-400/40'}">
+                        ${game.mode}
+                      </span>
+                    </div>
+
+                    <div class="absolute bottom-2.5 inset-x-3">
+                      <span class="text-[10px] uppercase tracking-wider text-cyan-300 font-semibold drop-shadow">${game.tag || 'Ready'}</span>
+                      <h4 class="font-display font-bold text-sm sm:text-base text-white leading-snug line-clamp-2 mt-0.5 group-hover:text-arena-cyan transition drop-shadow">
+                        ${game.title}
+                      </h4>
+                    </div>
+                  </div>
+
+                  <!-- Price Per Hour & Play CTA -->
+                  <div class="p-3.5 bg-arena-card flex items-center justify-between gap-2 border-t border-white/5">
+                    <div>
+                      <div class="text-[10px] uppercase tracking-wider text-gray-400">Price / Hour</div>
+                      <div class="font-display font-extrabold text-lg text-white">
+                        ₹${game.price}<span class="text-xs font-sans font-normal text-gray-400">/hr</span>
+                      </div>
+                    </div>
+                    <button onclick="openBookingForGame('${game.title.replace(/'/g, "\'")}', '${game.platform}', ${game.price})"
+                      class="px-3.5 py-2 rounded-xl bg-arena-cyan/15 hover:bg-arena-cyan text-arena-cyan hover:text-arena-bg border border-arena-cyan/40 font-sub font-bold text-xs uppercase tracking-wider transition">
+                      Play Now
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html || `
+        <div class="glass rounded-2xl p-8 text-center">
+          <p class="text-gray-300 font-medium">No matching games found in this filter. Ask at the counter—we install any requested title!</p>
+        </div>
+      `;
+    }
+
+    function scrollRow(catId, offset) {
+      const row = document.getElementById(`row-${catId}`);
+      if (row) row.scrollBy({ left: offset, behavior: 'smooth' });
+    }
+
+    function setModeFilter(mode) {
+      activeModeFilter = mode;
+      document.querySelectorAll('.mode-pill').forEach(btn => {
+        const isCurrent = btn.dataset.mode === mode;
+        btn.className = isCurrent
+          ? 'mode-pill active px-3 py-2 rounded-xl text-xs font-sub font-bold uppercase tracking-wider bg-arena-cyan text-arena-bg whitespace-nowrap transition'
+          : 'mode-pill px-3 py-2 rounded-xl text-xs font-sub font-bold uppercase tracking-wider bg-white/5 text-gray-300 hover:bg-white/10 whitespace-nowrap transition';
+      });
+      renderCategories();
+    }
+
+    // BOOKING FLOW
+    function openBookingModal(preselectedStationId = null) {
+      selectedGameContext = null;
+      document.getElementById('modalSubtitle').textContent = 'Instant Slot Reservation';
+      document.getElementById('modalTitle').textContent = preselectedStationId ? `Book ${preselectedStationId}` : 'Book a Free Station';
+      populateStationDropdown(null, preselectedStationId);
+      resetModalToForm();
+    }
+
+    function openBookingForGame(gameTitle, platformHint, price) {
+      selectedGameContext = { title: gameTitle, price };
+      document.getElementById('modalSubtitle').textContent = `Selected Game • ₹${price}/hr`;
+      document.getElementById('modalTitle').textContent = gameTitle;
+      populateStationDropdown(platformHint, null);
+      resetModalToForm();
+    }
+
+    function populateStationDropdown(platformHint, preselectedId) {
+      const select = document.getElementById('modalStationSelect');
+      const freeStations = Object.values(store.state.stations).filter(s => s.status === 'free');
+
+      if (freeStations.length === 0) {
+        select.innerHTML = `<option value="">All 29 units currently occupied</option>`;
+        return;
+      }
+
+      const sorted = [...freeStations].sort((a, b) => {
+        if (!platformHint) return 0;
+        const aMatch = platformHint.includes(a.platform) ? -1 : 1;
+        const bMatch = platformHint.includes(b.platform) ? -1 : 1;
+        return aMatch - bMatch;
+      });
+
+      select.innerHTML = sorted.map(s => `
+        <option value="${s.id}" ${s.id === preselectedId ? 'selected' : ''}>
+          ${s.id} (${s.platform}) — ₹${s.rate}/hr
+        </option>
+      `).join('');
+
+      recalculateTotal();
+    }
+
+    function selectHours(hrs) {
+      selectedHours = hrs;
+      document.querySelectorAll('.hr-btn').forEach(btn => {
+        const active = Number(btn.dataset.hr) === hrs;
+        btn.className = active
+          ? 'hr-btn py-2 rounded-xl text-xs font-bold bg-arena-cyan text-arena-bg'
+          : 'hr-btn py-2 rounded-xl text-xs font-bold bg-white/5 text-gray-300 border border-white/10';
+      });
+      recalculateTotal();
+    }
+
+    function recalculateTotal() {
+      const stationId = document.getElementById('modalStationSelect').value;
+      const st = store.state.stations[stationId];
+      const rate = st ? st.rate : (selectedGameContext ? selectedGameContext.price : 120);
+      document.getElementById('modalRateDisplay').textContent = `₹${rate}/hr`;
+      document.getElementById('modalTotalDisplay').textContent = `₹${rate * selectedHours}`;
+    }
+
+    function resetModalToForm() {
+      selectedHours = 1;
+      selectHours(1);
+      document.getElementById('bookingFormState').classList.remove('hidden');
+      document.getElementById('bookingSuccessState').classList.add('hidden');
+      const modal = document.getElementById('bookingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBookingModal() {
+      const modal = document.getElementById('bookingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmBooking() {
+      const stationId = document.getElementById('modalStationSelect').value;
+      if (!stationId) return;
+
+      const st = store.state.stations[stationId];
+      if (!st || st.status !== 'free') {
+        alert("Sorry, that station was just booked! Please pick another free unit.");
+        populateStationDropdown(null, null);
+        return;
+      }
+
+      const player = document.getElementById('playerNameInput').value.trim() || 'Online Gamer';
+      const gameTitle = selectedGameContext ? selectedGameContext.title : 'Open Session';
+      const pin = String(Math.floor(1000 + Math.random() * 9000));
+      const expiresAt = Date.now() + (NEXUS_CONFIG.pinExpiryMinutes * 60000);
+
+      // Lock station as reserved with 15-minute auto-expiry
+      st.status = 'reserved';
+      st.player = player;
+      st.pin = pin;
+      st.expiresAt = expiresAt;
+
+      store.state.bookings[pin] = {
+        pin,
+        player,
+        stationId,
+        hours: selectedHours,
+        game: gameTitle,
+        createdAt: Date.now(),
+        expiresAt
+      };
+
+      store.syncAll();
+
+      document.getElementById('passSummaryText').textContent = `${stationId} • ${selectedHours} Hr(s) • ${player} (${gameTitle})`;
+      document.getElementById('generatedPinDisplay').textContent = pin;
+      document.getElementById('bookingFormState').classList.add('hidden');
+      document.getElementById('bookingSuccessState').classList.remove('hidden');
+    }
+
+    // INIT & LIVE TIMERS
+    initShopDetails();
+    store.subscribe(() => renderAll());
+    setInterval(() => {
+      store.runWatchdog();
+      renderLiveStationsStrip();
+    }, 15000);
+  </script>
+</body>
+</html>
